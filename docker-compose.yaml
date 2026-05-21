@@ -1,0 +1,52 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: platform_app
+    volumes:
+      - .:/app
+    ports:
+      - "8000:80"
+    environment:
+      DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@platformdb_:3306/${MYSQL_DATABASE}?serverVersion=8.0.32&charset=utf8mb4"
+    depends_on:
+      - platformdb_
+    networks:
+      - platform-network
+
+  platformdb_:
+    image: mysql:8.0
+    container_name: platformdb_
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "3310:3306"
+    volumes:
+
+      - platform-db-data:/var/lib/mysql
+    networks:
+      - platform-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: platform_phpmyadmin
+    environment:
+      PMA_HOST: platformdb_
+      PMA_USER: ${MYSQL_USER}
+      PMA_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "8080:80"
+    depends_on:
+      - platformdb_
+    networks:
+      - platform-network
+
+volumes:
+  platform-db-data:
+
+networks:
+  platform-network:
